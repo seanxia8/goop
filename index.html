@@ -2,36 +2,144 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GOOP: Tri-Chroma vs SIREN-TV</title>
-<meta name="description" content="Animation for GOOP: A Differentiable Optical Simulation for Liquid Argon TPCs (arXiv:2612.09145).">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>GOOP</title>
+<meta name="description" content="GOOP: a differentiable simulation of scintillation light in liquid argon TPCs, from Geant4 energy deposits to detector-level waveforms.">
+<meta property="og:title" content="GOOP">
+<meta property="og:description" content="A Differentiable Optical Simulation for Liquid Argon Time Projection Chambers">
+<meta property="og:image" content="https://seanxia8.github.io/goop/poster_speed.jpg">
+<meta property="og:image:width" content="1920">
+<meta property="og:image:height" content="1080">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400&display=swap">
 <style>
-  :root { color-scheme: dark; --surf: #191919; --ink: #efefef; --ink2: #9c9c9c; --rule: #383838; }
+  :root {
+    --page: #ffffff; --ink: #111317; --ink2: #464b53; --muted: #8c9199; --rule: rgba(17, 19, 23, .09); --tint: #f5f5f3;
+    --video: #191919; /* the animation's own background */
+    --shadow: 0 1px 2px rgba(16, 20, 28, .04), 0 14px 34px -10px rgba(16, 20, 28, .10), 0 46px 100px -36px rgba(16, 20, 28, .20);
+    --sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --mono: "Geist Mono", ui-monospace, Menlo, monospace;
+    --gut: clamp(16px, 3.2vw, 44px);
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --page: #0b0c0e; --ink: #eef0f3; --ink2: #b4b9c1; --muted: #737983; --rule: rgba(255, 255, 255, .08); --tint: #131518;
+      --shadow: 0 0 0 1px rgba(255, 255, 255, .045), 0 40px 110px -34px rgba(0, 0, 0, .85);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --page: #0b0c0e; --ink: #eef0f3; --ink2: #b4b9c1; --muted: #737983; --rule: rgba(255, 255, 255, .08); --tint: #131518;
+    --shadow: 0 0 0 1px rgba(255, 255, 255, .045), 0 40px 110px -34px rgba(0, 0, 0, .85);
+    color-scheme: dark;
+  }
   * { box-sizing: border-box; }
-  html, body { margin: 0; background: var(--surf); color: var(--ink);
-               font-family: system-ui, -apple-system, "Segoe UI", Roboto, "DejaVu Sans", sans-serif; }
-  main { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center;
-         gap: 14px; padding: 16px; }
-  h1 { margin: 0; font-size: clamp(17px, 2.2vw, 26px); font-weight: 600; text-align: center; line-height: 1.3; }
-  h1 a { color: inherit; text-decoration: none; }
-  h1 a:hover, h1 a:focus-visible { text-decoration: underline; text-decoration-color: var(--ink2); }
-  .arxiv { color: var(--ink2); font-size: 15px; }
-  .arxiv a { color: var(--ink2); }
-  /* 16:9, as large as fits beside the heading without scrolling */
-  .frame { width: min(100%, calc((100vh - 120px) * 16 / 9)); aspect-ratio: 16 / 9; border: 1px solid var(--rule); }
-  video, img { display: block; width: 100%; height: 100%; background: var(--surf); }
+  html, body { margin: 0; background: var(--page); color: var(--ink); }
+  body { font: 400 17px/1.6 var(--sans); -webkit-font-smoothing: antialiased; padding-inline: var(--gut); }
+  a { color: inherit; }
+  .wrap { max-width: 1320px; margin: 0 auto; padding-bottom: clamp(56px, 7vw, 96px); }
+
+  header { text-align: center; padding-block: clamp(48px, 6vw, 88px) clamp(30px, 4vw, 52px); }
+  h1 { margin: 0 auto; max-width: 22em; font: 500 clamp(28px, 3vw, 40px)/1.2 var(--sans); letter-spacing: -.02em; text-wrap: balance; }
+  .authors { margin: 24px 0 0; font-size: 15.5px; font-weight: 500; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 22px; }
+  .authors a { text-decoration: none; }
+  .authors a:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--muted); }
+  .affil { margin: 10px 0 0; font-size: 14px; color: var(--ink2); display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 20px; }
+  .btns { margin: 26px 0 0; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+  .btns a { display: inline-flex; align-items: center; gap: 7px; text-decoration: none; font: 500 14px/1 var(--sans); padding: 12px 18px; border-radius: 10px; background: var(--ink); color: var(--page); }
+  .btns a.ghost { background: transparent; color: var(--ink); box-shadow: inset 0 0 0 1px var(--rule); }
+  .btns svg { width: 15px; height: 15px; fill: currentColor; }
+
+  .card { background: var(--video); border-radius: 18px; box-shadow: var(--shadow); overflow: hidden; aspect-ratio: 16 / 9; }
+  .card.tall { aspect-ratio: 8 / 9; width: min(100%, 620px); margin: 0 auto; }   /* the 960x1080 regression video */
+  .card video { display: block; width: 100%; height: 100%; object-fit: contain; }
+  .block h2 { margin-bottom: 28px; }
+  .block:first-of-type { padding-top: 0; }
+
+  .switch { display: flex; justify-content: center; gap: 4px; margin: -8px auto 24px; padding: 4px; width: fit-content; border-radius: 12px; background: var(--tint); }
+  .switch button { font: 500 14px/1 var(--sans); padding: 10px 16px; border: 0; border-radius: 9px; cursor: pointer; background: transparent; color: var(--ink2); }
+  .switch button[aria-pressed="true"] { background: var(--ink); color: var(--page); }
+  .switch button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  .lede { max-width: 760px; margin: clamp(56px, 7vw, 100px) auto 0; font: 400 clamp(19px, 1.9vw, 23px)/1.5 var(--sans); letter-spacing: -.01em; text-wrap: pretty; }
+  .lede + .lede { margin-top: 1em; }
+
+  section { padding-top: clamp(64px, 8vw, 120px); }
+  h2 { margin: 0; font: 500 clamp(26px, 2.6vw, 36px)/1.1 var(--sans); letter-spacing: -.025em; text-align: center; }
+  pre.code { max-width: 760px; margin: 24px auto 0; background: var(--tint); border-radius: 12px; padding: 22px 24px; font: 400 13px/1.65 var(--mono); overflow-x: auto; white-space: pre; }
 </style>
 </head>
 <body>
-<main>
-  <h1><a href="https://arxiv.org/abs/2612.09145">GOOP: A Differentiable Optical Simulation for Liquid Argon TPCs</a></h1>
-  <div class="frame">
-    <video src="goop_speed_stoch.mp4" poster="poster_stoch.jpg" autoplay muted loop playsinline controls preload="auto"
-           aria-label="Tri-Chroma and SIREN-TV simulating the same track side by side, then an Adam fit of the track's x position">
-      <img src="goop_speed_stoch.gif" alt="Tri-Chroma and SIREN-TV simulating the same track side by side, then an Adam fit of the track's x position">
-    </video>
-  </div>
-  <div class="arxiv"><a href="https://arxiv.org/abs/2612.09145">arXiv:2612.09145</a></div>
-</main>
+<div class="wrap">
+  <header>
+    <h1>GOOP: A Differentiable Optical Simulation for Liquid Argon Time Projection Chambers</h1>
+    <p class="authors">
+      <span>Junjie Xia<sup>1</sup></span>
+      <span><a href="https://youngsm.com">Samuel Young<sup>1,2</sup></a></span>
+      <span>Carolyn Smith<sup>2</sup></span>
+      <span><a href="https://www.codingkazu.com/">Kazuhiro Terao<sup>1</sup></a></span>
+      <span>Ka Vang Tsang<sup>1</sup></span>
+    </p>
+    <p class="affil">
+      <span><sup>1</sup>SLAC National Accelerator Laboratory</span>
+      <span><sup>2</sup>Stanford University</span>
+    </p>
+    <p class="btns">
+      <a href="https://arxiv.org/abs/2612.09145">Paper</a>
+      <a href="https://github.com/CIDeR-ML/goop"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>Code</a>
+      <a href="#cite" class="ghost">Cite</a>
+    </p>
+  </header>
+
+  <section class="block" aria-labelledby="reg-h">
+    <h2 id="reg-h">Interaction Position Regression</h2>
+    <div class="switch" role="group" aria-label="Fit target">
+      <button type="button" data-v="exact" aria-pressed="false">Exact</button>
+      <button type="button" data-v="stoch" aria-pressed="true">Stochastic</button>
+    </div>
+    <div class="card tall">
+      <video id="reg" src="goop_regression_stoch.mp4" poster="poster_regression_stoch.jpg" autoplay muted loop playsinline controls preload="auto"
+             aria-label="Animation: GOOP simulates a track's light, then a gradient-based fit recovers the track's position"></video>
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="speed-h">
+    <h2 id="speed-h">Simulation Speed</h2>
+    <div class="card">
+      <video src="goop_speed.mp4" poster="poster_speed.jpg" autoplay muted loop playsinline controls preload="auto"
+             aria-label="Animation: Chroma, Tri-Chroma and SIREN-TV simulating events side by side, with a count of events each finishes while Chroma simulates one"></video>
+    </div>
+  </section>
+
+  <p class="lede">The Liquid Argon Time Projection Chamber (LArTPC) records two signal modalities, charge and light. Because the charge readout integrates over a drift window much longer than the beam spill, the prompt scintillation light is needed to determine when each energy deposit occurred, and thus its position along the drift direction. Simulating this light is computationally demanding: LAr yields <i>𝒪</i>(10<sup>4</sup>) photons per MeV of deposited energy, and tracking each photon through a detector of <i>𝒪</i>(1&#8202;∼&#8202;10)&nbsp;m is prohibitive. The conventional alternative, a precomputed look-up table (LUT), is not differentiable and must be regenerated for every change to the detector.</p>
+  <p class="lede">We present GOOP, a differentiable simulator of scintillation light in LArTPCs, from Geant4 energy deposits to detector-level waveforms. We compare two compressions of a LUT generated with Chroma: a Principal Component Analysis (PCA) library and SIREN-TV, a neural surrogate with sinusoidal activations. Both reproduce the visibility, first arrival time, and rising edge of the timing response of the LUT within the 1&nbsp;ns resolution of the readout. SIREN-TV requires 0.57&nbsp;GB of GPU memory, a factor of 45 less than the PCA library, at a similar sampling time of ∼3&nbsp;ms, more than three orders of magnitude faster than full photon tracking. Because its output is smooth by construction, SIREN-TV approximates a high-statistics reference better than the LUT it was trained on. Using gradients through the full pipeline, we recover the positions of displaced particle tracks to ∼9&nbsp;mm for tracks emitting more than 10<sup>7</sup> photons.</p>
+
+  <section id="cite">
+    <h2>Citation</h2>
+    <pre class="code">@article{Xia:2026pxe,
+    author = "Xia, Junjie and Young, Samuel and Smith, Carolyn and Terao, Kazuhiro and Tsang, Ka Vang",
+    title = "{GOOP: A Differentiable Optical Simulation for Liquid Argon Time Projection Chambers}",
+    eprint = "2612.09145",
+    archivePrefix = "arXiv",
+    primaryClass = "hep-ex",
+    month = "12",
+    year = "2026"
+}</pre>
+  </section>
+</div>
+<script>
+  // the regression's fit target: swap the one video between its exact and stochastic versions
+  const reg = document.getElementById('reg');
+  for (const b of document.querySelectorAll('.switch button')) {
+    b.addEventListener('click', () => {
+      if (b.getAttribute('aria-pressed') === 'true') return;
+      for (const o of document.querySelectorAll('.switch button')) o.setAttribute('aria-pressed', String(o === b));
+      reg.poster = `poster_regression_${b.dataset.v}.jpg`;
+      reg.src = `goop_regression_${b.dataset.v}.mp4`;
+      reg.play().catch(() => {});
+    });
+  }
+</script>
 </body>
 </html>
